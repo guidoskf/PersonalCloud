@@ -30,6 +30,25 @@ jobs:
               puts "Valid: #{file}"
             end
           '
+          
+      - name: Validate Docker Compose files
+        shell: bash
+        run: |
+          mapfile -d '' compose_files < <(
+            find . -type d -name .git -prune -o -type f \( \
+              -name 'compose.yaml' -o \
+              -name 'compose.yml' -o \
+              -name 'docker-compose.yaml' -o \
+              -name 'docker-compose.yml' \
+            \) -print0
+          )
 
-      - name: Validate Homepage Compose
-        run: docker compose -f compose/homepage/compose.yaml config --quiet
+          if (( ${#compose_files[@]} == 0 )); then
+            echo "::error::No Docker Compose files found."
+            exit 1
+          fi
+
+          for file in "${compose_files[@]}"; do
+            echo "Validating: $file"
+            docker compose -f "$file" config --quiet
+          done
