@@ -1,0 +1,35 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    name: Validate project configuration
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v6
+
+      - name: Validate YAML syntax
+        run: |
+          ruby -e '
+            require "yaml"
+            files = Dir.glob("**/*.{yaml,yml}", File::FNM_DOTMATCH)
+            abort "No YAML files found" if files.empty?
+
+            files.each do |file|
+              YAML.parse_file(file)
+              puts "Valid: #{file}"
+            end
+          '
+
+      - name: Validate Homepage Compose
+        run: docker compose -f compose/homepage/compose.yaml config --quiet
