@@ -1,6 +1,6 @@
 services:
   beszel:
-    image: henrygd/beszel:v0.21.2
+    image: henrygd/beszel:0.21.2
     container_name: beszel
     restart: unless-stopped
 
@@ -15,7 +15,7 @@ services:
       - beszel_socket:/beszel_socket
 
   beszel-agent:
-    image: henrygd/beszel-agent:v0.21.2
+    image: henrygd/beszel-agent:0.21.2
     container_name: beszel-agent
     restart: unless-stopped
     network_mode: host
