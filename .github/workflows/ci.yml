@@ -1,3 +1,4 @@
+
 name: CI
 
 on:
@@ -30,10 +31,15 @@ jobs:
               puts "Valid: #{file}"
             end
           '
-          
-      - name: Validate Docker Compose files
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v4.4.1
+
+      - name: Validate Docker Compose files and images
         shell: bash
         run: |
+          set -euo pipefail
+
           mapfile -d '' compose_files < <(
             find . -type d -name .git -prune -o -type f \( \
               -name 'compose.yaml' -o \
@@ -49,6 +55,28 @@ jobs:
           fi
 
           for file in "${compose_files[@]}"; do
-            echo "Validating: $file"
+            echo "::group::Validating $file"
+
             docker compose -f "$file" config --quiet
+
+            images="$(docker compose -f "$file" config --images | sort -u)"
+
+            if [[ -z "$images" ]]; then
+              echo "::warning::No images declared in $file"
+            else
+              while IFS= read -r image; do
+                [[ -z "$image" ]] && continue
+
+                echo "Checking registry image: $image"
+
+                if docker buildx imagetools inspect "$image" > /dev/null; then
+                  echo "Available: $image"
+                else
+                  echo "::error::Image missing or inaccessible: $image"
+                  exit 1
+                fi
+              done <<< "$images"
+            fi
+
+            echo "::endgroup::"
           done
